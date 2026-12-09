@@ -1,6 +1,6 @@
 {
-  "name": "Cat Lab",
-  "short_name": "Cat Lab",
+  "name": "CatLab",
+  "short_name": "CatLab",
   "description": "Test go-kart control layouts on a small course, in top-down 2D or a 3D driver view.",
   "start_url": "./index.html",
   "scope": "./",
