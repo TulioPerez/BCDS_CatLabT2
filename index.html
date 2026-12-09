@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cat Lab</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13161b">
+<meta name="application-name" content="Cat Lab">
+<meta name="apple-mobile-web-app-title" content="Cat Lab">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#14171c);--strip:light-dark(#fff,#1f242c);--ink:light-dark(#171a20,#eef1f5);--mute:light-dark(#4a5261,#a9b2c0);--trk:light-dark(#d5dbe3,#2c333d);--edge:light-dark(#aeb7c4,#47505d);--blue:#1f4fd8;--org:#ff9f1c;--red:#c62828;--hud:#13161b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100dvh;display:grid;grid-template-rows:1fr 88px 3fr;touch-action:none}
+#app.small{grid-template-rows:1fr 88px 1fr}  /* course and controls share the screen equally */
+#top{display:grid;grid-template-rows:auto 1fr;min-height:0}
+#hud{position:relative;z-index:4;background:var(--hud);color:#fff;display:flex;align-items:center;gap:12px;padding:6px 12px}
+#hud .hl,#hud .hr{flex:1 1 0;display:flex;align-items:center;gap:clamp(10px,2.2vw,22px)}#hud .hr{justify-content:flex-end;gap:8px}
+.brand{font-weight:700;font-size:clamp(18px,2.8vw,24px);white-space:nowrap;letter-spacing:.01em}
+.st small{display:block;font-size:13px;color:#b8c0cc;font-weight:700;line-height:1.1}
+.st b{font-size:clamp(17px,2.6vw,22px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#half{position:absolute;left:8px;top:8px;background:#13161bd0;color:var(--org);font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;visibility:hidden;white-space:nowrap}
+.hb{min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:#2a3039;color:#fff;font-weight:700}
+.hb svg{width:22px;height:22px;vertical-align:middle}
+#course{position:relative;background:#3c8d40;min-height:0}
+#course canvas{position:absolute;inset:0;width:100%;height:100%}#v3{position:absolute;inset:0;background:#9fd3f0}#v3[hidden]{display:none}
+@media(max-width:760px){.opt2{display:none}}
+@media(max-width:600px){.opt{display:none}#hud{gap:6px;padding:6px 8px}.hb{padding:0 8px;font-size:14px}#bMenu{font-size:0}#bMenu svg{font-size:16px}}
+#menu{position:absolute;right:12px;top:calc(100% + 6px);width:min(360px,calc(100vw - 24px));background:var(--strip);color:var(--ink);border-radius:14px;padding:16px;box-shadow:0 14px 40px #0006;display:grid;gap:8px}
+#menu[hidden]{display:none}
+#menu label,#menu .ml{font-weight:700;font-size:15px}
+#menu select{font:inherit;font-size:16px;min-height:48px;padding:0 10px;border-radius:10px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);margin-bottom:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:48px;border-radius:10px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg button:disabled{opacity:.45}
+#menu p{margin:4px 0 0;color:var(--mute);font-size:13px}
+#bMenu[aria-expanded=true]{background:var(--org);color:#171a20}
+</style>
+<div id="app">
+<section id="top">
+  <div id="hud">
+    <div class="hl">
+      <div class="st"><small>Lap</small><b id="sLap">0:00.0</b></div>
+      <div class="st opt"><small>Best</small><b id="sBest">–:–</b></div>
+      <div class="st opt2"><small>Laps</small><b id="sLaps">0</b></div>
+      <div class="st"><small>Bumps</small><b id="sBumps">0</b></div>
+    </div>
+    <div class="brand">Cat Lab</div>
+    <div class="hr">
+      <button class="hb" id="bReset">Reset</button>
+      <button class="hb" id="bRes">Results</button>
+      <button class="hb" id="bMenu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg> Menu</button>
+      <button class="hb" id="bFull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="menu" hidden>
+      <label for="lvl">Difficulty</label>
+      <select id="lvl">
+        <option value="1">Level 1: no obstacles</option>
+        <option value="2">Level 2: a few obstacles</option>
+        <option value="3">Level 3: full course</option>
+      </select>
+      <div class="ml" id="viewLbl">View</div>
+      <div class="seg" role="group" aria-labelledby="viewLbl">
+        <button data-v="2d" aria-pressed="true">Top-down 2D</button>
+        <button data-v="3d" aria-pressed="false">Driver 3D</button>
+      </div>
+      <div class="ml" id="sizeLbl">Controls</div>
+      <div class="seg" id="sizeSeg" role="group" aria-labelledby="sizeLbl">
+        <button data-s="large" aria-pressed="true">Large · ¾ screen</button>
+        <button data-s="small" aria-pressed="false">Small · ½ screen</button>
+      </div>
+      <p id="menuNote">Each level keeps its own results.</p>
+    </div>
+  </div>
+  <div id="course" role="img" aria-label="Course view with the kart"><canvas id="cv"></canvas><div id="v3" hidden></div><span id="half">✓ halfway</span></div>
+</section>
+
+<style>
+#strip{background:var(--strip);display:flex;align-items:center;gap:8px;padding:0 8px;border-block:1px solid var(--edge);touch-action:none}
+.sa{width:64px;height:64px;flex:none;border:0;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center}
+.sa svg{width:28px;height:28px}
+#sMid{flex:1;text-align:center;line-height:1.15}
+#sTitle{font-size:clamp(20px,3.4vw,26px);font-weight:700}
+#sHint{font-size:14px;color:var(--mute);margin-top:2px}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#dots i{width:8px;height:8px;border-radius:50%;background:var(--edge);align-self:center}
+#dots i.on{width:12px;height:12px;background:var(--blue)}
+</style>
+<nav id="strip" aria-label="Control scheme">
+  <button class="sa" id="prev" aria-label="Previous control scheme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3 6 12l9 9"/></svg></button>
+  <div id="sMid"><div id="sTitle">R/C Car</div><div id="sHint"></div><div id="dots"></div></div>
+  <button class="sa" id="next" aria-label="Next control scheme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3 9 9-9 9"/></svg></button>
+</nav>
+
+<style>
+#ctl{position:relative;overflow:hidden;min-height:0}
+.panel{position:absolute;inset:0;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:6%;transition:transform .28s ease}
+.ax{display:flex;flex-direction:column;align-items:center;gap:10px;height:100%}
+.ax b,.joy b{font-size:18px}
+.trk{position:relative;background:var(--trk);border:3px solid var(--edge);border-radius:999px;touch-action:none}
+.ax.v{width:min(150px,38%)}.ax.v .trk{width:100%;flex:1}
+.ax.h{width:54%;height:auto;justify-content:center}.ax.h .trk{width:100%;height:min(150px,22vw)}
+.th{position:absolute;left:50%;top:50%;border-radius:50%;background:var(--blue);box-shadow:0 4px 10px #0004,inset 0 0 0 calc(var(--d)*.28) #ffffff30;pointer-events:none;transform:translate(-50%,-50%)}
+.th.on{background:var(--org)}
+.mid{position:absolute;background:var(--edge);pointer-events:none}
+.arw{position:absolute;color:var(--mute);opacity:.6;pointer-events:none}
+.joy{display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;width:100%}
+.joy{justify-content:center}.base{position:relative;flex:none;border-radius:50%;background:var(--trk);border:3px solid var(--edge);touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto;height:100%;max-width:100%;aspect-ratio:1}
+.pb{border:0;border-radius:22px;background:var(--blue);color:#fff;display:grid;place-items:center;touch-action:none;box-shadow:0 5px 0 #0f2f8f}
+.pb.on{background:var(--org);color:#171a20;box-shadow:0 1px 0 #a35f00;transform:translateY(4px)}
+.pb.stop{background:var(--red);box-shadow:0 5px 0 #7a1414;font-size:clamp(20px,4vw,30px);font-weight:700}
+.pb.stop.on{background:var(--org)}
+.pb svg{width:45%;height:45%}
+.gap{visibility:hidden}
+.panel.qp{container-type:size;justify-content:center}
+.quad{--a:min(calc((100cqw - 70px)/3),calc((100cqh - 18px)/2));display:grid;grid-template-columns:var(--a) 28px var(--a) var(--a);grid-template-rows:repeat(2,var(--a));column-gap:14px;row-gap:18px}
+.quad .pb:nth-child(1){grid-area:1/1}.quad .pb:nth-child(2){grid-area:2/1}.quad .pb:nth-child(3){grid-area:1/3/3/4;align-self:center;height:var(--a)}.quad .pb:nth-child(4){grid-area:1/4/3/5;align-self:center;height:var(--a)}
+.quad .pb svg{width:42%;height:42%}
+.wide{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:16px;width:100%;height:100%}.wide .pb{min-height:0;overflow:hidden}.wide .full{grid-column:1/-1}.wide .pb svg{width:auto;height:50%;max-height:120px;aspect-ratio:1}
+</style>
+<main id="ctl" aria-label="Controls"></main>
+</div>
+
+<style>
+#dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:5}
+#dlg.open{display:grid}
+.card{background:var(--strip);color:var(--ink);border-radius:18px;padding:22px;width:min(640px,100%);max-height:90dvh;overflow:auto;box-shadow:0 20px 60px #0007}
+.card h2{margin:0 0 12px;font-size:26px;line-height:1.1}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td{font-variant-numeric:tabular-nums}
+td.best{color:var(--blue);font-weight:700}
+.card p{color:var(--mute);font-size:14px;margin:12px 0}
+.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.row button{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--edge);background:transparent;color:var(--ink);font-weight:700}
+.row button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card">
+    <h2 id="dlgT">Results by control layout</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Layout</th><th>Laps</th><th>Best</th><th>Last</th><th>Bumps</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p>Fastest best lap is highlighted. A bump is any touch of a wall, cone or hay bale. Results are saved in this browser on this device until you clear them.</p>
+    <div class="row"><button id="bClear">Clear this level</button><button class="pri" id="bClose">Close</button></div>
+  </div>
+</div>
+
+
+<script src="three.min.js"></script>
+<script>
+{
+// =====================================================================
+// ========================= SETTINGS ==================================
+// =====================================================================
+//  EDIT THIS BLOCK TO FINE-TUNE THE APP. Nothing else needs touching for this purpose. Save the file and reload the page. (If you host it, also bump CACHE in sw.js, otherwise the offline cache keeps serving the old version.) "World units": the course is 1000 wide x 400 tall; the kart is ~40 long.
+// =====================================================================
+const CONFIG={
+  // ---- INPUT SENSITIVITY: how the controls feel under the finger ----
+  input:{
+    steerSens:1.0,      // Steering multiplier. >1 = twitchier (reaches full lock before full deflection), <1 = gentler. Result is capped at full lock.
+    throttleSens:1.0,   // Same idea for forward/back. >1 reaches top speed with less push; <1 never quite reaches it.
+    deadzone:0.12,      // 0-1. Ignore the first bit of movement on sliders/joysticks so a resting thumb does nothing. 0 = none, 0.3 = big.
+    sliderReach:1.0,    // 0.3-1. Fraction of the slider track the thumb travels. Lower = full output with a shorter drag (more sensitive).
+    joyReach:0.62,      // 0.3-1. Same for joysticks: fraction of the base radius the thumb travels. Lower = more sensitive.
+    diagonal:0.55,      // 9-button pad only: how much turn the diagonal buttons add (0 = ignore turn, 1 = full turn).
+    vibrate:true        // Haptic buzz on touch and bump (Android only; iOS ignores it).
+  },
+  // ---- DRIVING: how the kart behaves ----
+  driving:{
+    maxSpeed:170,       // Top speed, world units per second.
+    accel:260,          // How fast it speeds up.
+    brake:420,          // Hard braking: the STOP button, and switching between forward and reverse.
+    coast:90,           // Rolling to a stop when you let go of the throttle. LOWER = rolls farther (60 = long roll, 200 = short). From top speed, roll distance is about maxSpeed^2 / (2 * coast) world units.
+    maxTurnDeg:140,     // Turn rate at full steering, degrees per second.
+    carGain:1.25,       // R/C layout only: extra turn rate multiplier (that layout turns in proportion to speed).
+    turnFullSpeed:0.35, // Button/stick layouts: fraction of top speed at which turning reaches full rate. Lower = turns sharper at crawl speed.
+    radius:17,          // Kart collision size. Bigger = bumps things sooner.
+    rebound:0.3,        // Bounce off obstacles. 0 = dead stop, 1 = full bounce back.
+    wheelbase:25,       // Distance between front and rear axles. Used only to work out how far the FRONT WHEELS (and steering wheel) turn for a given turning rate.
+    maxWheelDeg:35      // Maximum front-wheel steering angle in degrees (also the lock when spinning in place).
+  },
+  // ---- COLORS: any CSS color ('#rrggbb', 'red', 'hsl(...)'). Used by BOTH the 2D and 3D views. ----
+  car:{
+    body:'#f7f8fa',     // Main body panels (white by default). Try '#d62828' for red.
+    seam:'#c3c9d2',     // Thin panel lines on the 2D body. Make slightly darker than body.
+    trim:'#16181b',     // Tires, bumper, seat, roll bar, windshield frame (the "black" parts).
+    helmet:'#ffc400',   // Driver's helmet (2D view).
+    headlight:'#fff6c8' // Front lights (2D view).
+  },
+  course:{
+    grass:'#3c8d40',    // Background around the track.
+    asphalt:'#555a61',  // Driving surface.
+    infield:'#4fa653',  // Grass island in the middle.
+    cone:'#ff7a00',     // Traffic cones.
+    hay:'#d9b45a',      // Hay bale fill.
+    hayEdge:'#9c7a2e',  // Hay bale outline/straps.
+    sky:'#9fd3f0'       // 3D view sky and distance fog.
+  },
+  ui:{
+    control:'#1f4fd8',  // Button/slider color at rest (blue).
+    held:'#ff9f1c',     // Color while a control is held (orange). Also the focus ring.
+    stop:'#c62828'      // The STOP button (red).
+  },
+  // ---- 3D DRIVER VIEW ----
+  view3d:{
+    fov:76,             // Camera field of view in degrees. Higher = wider, feels faster.
+    tilt:-0.2,          // Camera up/down angle in radians. Negative looks down more.
+    eye:[-12,24.5,-4.5] // Camera position on the kart: [forward/back, height, left/right]. Default = driver's seat behind the wheel.
+  }
+};
+// Short aliases used by the simulation code below (do not edit; edit CONFIG above).
+const T=Object.assign({},CONFIG.driving,{R:CONFIG.driving.radius,dead:CONFIG.input.deadzone,diag:CONFIG.input.diagonal});
+const CAR=CONFIG.car,COL=CONFIG.course;
+// Push UI colors into the CSS variables the stylesheet reads.
+for(const[n,v]of[['--blue',CONFIG.ui.control],['--org',CONFIG.ui.held],['--red',CONFIG.ui.stop]])document.documentElement.style.setProperty(n,v);
+document.getElementById('course').style.background=COL.grass;
+// Layout of the course itself (walls, start line, obstacle positions). lv = first difficulty level where the obstacle appears.
+const C={W:1000,H:400,outer:{l:20,t:20,r:980,b:380},inf:{l:230,t:150,r:770,b:250},line:500,sx:430,sy:85,
+  obs:[{c:[620,110],lv:2},{c:[720,55],lv:3},{c:[875,175],lv:2},{c:[875,225],lv:2},{c:[640,285],lv:3},{c:[500,355],lv:2},{c:[360,285],lv:3},{c:[122,175],lv:2},{c:[122,225],lv:2}],   // c:[x,y] = cone; the two pairs sit at the right and left ends of the track
+  chev:[[300,85,0],[875,95,90],[875,305,90],[800,315,180],[125,305,270],[125,95,270]]};
+const SCHEMES=[
+  {id:'rc',title:'R/C Car',hint:'Left slider: throttle • Right slider: steering'},
+  {id:'stick',title:'Single Joystick',hint:'Push the stick the way you want to go'},
+  {id:'tank',title:'Two Joysticks',hint:'Left stick: left wheels • Right stick: right wheels'},
+  {id:'four',title:'4 Buttons',hint:'Left: forward / back • Right: turn left / right'},
+  {id:'wide',title:'4 Wide Buttons',hint:'Top: forward • Middle: left / right • Bottom: reverse'},
+  {id:'nine',title:'9 Buttons',hint:'Hold a direction • centre is STOP'}];
+
+const dz=v=>{const a=Math.abs(v);return a<T.dead?0:Math.sign(v)*Math.min(1,(a-T.dead)/(1-T.dead))};
+const fmt=s=>{if(s==null)return '–:–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')};
+const buzz=ms=>{try{CONFIG.input.vibrate&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const $=id=>document.getElementById(id);
+
+// ---------- SIMULATION ----------
+// mode: 'car' turns only while moving either forward or backward; 'dir' also turns only while moving (full rate from 35% speed); 'tank' literal wheel speeds, can spin
+let input={f:0,t:0,mode:'dir'};
+let cur=0;
+let level=3;try{const v=+localStorage.getItem('catlab-level');if(v>=1&&v<=3)level=v}catch(e){}
+const LEVELS={1:'Level 1: no obstacles',2:'Level 2: a few obstacles',3:'Level 3: full course'};
+const blank=()=>SCHEMES.map(()=>({laps:0,best:null,last:null,bumps:0}));
+const allStats={1:blank(),2:blank(),3:blank()};
+// Results are saved in this browser (localStorage) so they survive reloads and app restarts.
+// Stored by level, then by layout id (not position), so reordering SCHEMES won't scramble old scores.
+// They are per device/browser: another tablet or browser starts empty.
+const RESULTS_KEY='catlab-results';
+function saveResults(){try{const o={};for(const L in allStats){o[L]={};SCHEMES.forEach((sc,i)=>{o[L][sc.id]=allStats[L][i]})}localStorage.setItem(RESULTS_KEY,JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(RESULTS_KEY)||'null');
+  if(o)for(const L in allStats)SCHEMES.forEach((sc,i)=>{const v=o[L]&&o[L][sc.id];
+    if(v)Object.assign(allStats[L][i],{laps:+v.laps||0,best:v.best==null?null:+v.best,last:v.last==null?null:+v.last,bumps:+v.bumps||0})})}catch(e){}
+const S=()=>allStats[level];                        // results for the current level
+let obs=C.obs.filter(o=>o.lv<=level);
+const k={x:C.sx,y:C.sy,h:0,v:0,lap:0,run:false,cp:false,touch:false,steer:0};   // steer = front-wheel angle in radians (+ = right), for drawing only
+function reset(){Object.assign(k,{x:C.sx,y:C.sy,h:0,v:0,lap:0,run:false,cp:false,touch:false,steer:0});input={f:0,t:0,mode:'dir'}}
+
+function pushRect(r){
+  const nx=Math.min(Math.max(k.x,r.l),r.r),ny=Math.min(Math.max(k.y,r.t),r.b),dx=k.x-nx,dy=k.y-ny,d2=dx*dx+dy*dy;
+  if(d2>=T.R*T.R)return false;
+  if(d2<1e-4){const L=k.x-r.l,Rt=r.r-k.x,Tp=k.y-r.t,B=r.b-k.y,m=Math.min(L,Rt,Tp,B);
+    if(m===L)k.x=r.l-T.R;else if(m===Rt)k.x=r.r+T.R;else if(m===Tp)k.y=r.t-T.R;else k.y=r.b+T.R;return true}
+  const d=Math.sqrt(d2);k.x=nx+dx/d*T.R;k.y=ny+dy/d*T.R;return true}
+function pushCircle(cx,cy,cr){
+  const min=T.R+cr,dx=k.x-cx,dy=k.y-cy,d2=dx*dx+dy*dy;if(d2>=min*min)return false;
+  const d=Math.max(Math.sqrt(d2),.001);k.x=cx+dx/d*min;k.y=cy+dy/d*min;return true}
+function collide(){
+  const o=C.outer;let hit=false;
+  if(k.x<o.l+T.R){k.x=o.l+T.R;hit=true}if(k.x>o.r-T.R){k.x=o.r-T.R;hit=true}
+  if(k.y<o.t+T.R){k.y=o.t+T.R;hit=true}if(k.y>o.b-T.R){k.y=o.b-T.R;hit=true}
+  if(pushRect(C.inf))hit=true;
+  for(const ob of obs)if(ob.c?pushCircle(ob.c[0],ob.c[1],12):pushRect(ob.b))hit=true;
+  return hit}
+function step(dt){
+  const target=Math.max(-1,Math.min(1,input.f*CONFIG.input.throttleSens))*T.maxSpeed;   // input.f: -1 reverse .. 1 forward
+  const reversing=k.v!==0&&target!==0&&Math.sign(target)!==Math.sign(k.v);   // asking for the opposite direction while still moving
+  const slowing=target===0||reversing||Math.abs(target)<Math.abs(k.v);
+  // speeding up = accel; STOP button or direction change = hard brake; just easing off the throttle = gentle coast
+  const rate=(!slowing?T.accel:(input.brake||reversing)?T.brake:T.coast)*dt;
+  k.v=k.v<target?Math.min(k.v+rate,target):Math.max(k.v-rate,target);
+  const tr=T.maxTurnDeg*Math.PI/180,t=Math.max(-1,Math.min(1,input.t*CONFIG.input.steerSens));   // input.t: -1 left .. 1 right
+  const w=input.mode==='car'?t*tr*T.carGain*(k.v/T.maxSpeed):input.mode==='dir'?t*tr*Math.sign(k.v)*Math.min(1,Math.abs(k.v)/(T.maxSpeed*T.turnFullSpeed)):t*tr;  // dir: turns only while rolling, mirrored in reverse
+  k.h+=w*dt;
+  // Front-wheel angle that would produce this turning rate (bicycle model: tan(angle) = wheelbase * turnRate / speed).
+  // Cosmetic only; it does not feed back into the physics. Capped at maxWheelDeg; near standstill it just locks toward the turn.
+  const lock=T.maxWheelDeg*Math.PI/180;
+  const want=Math.abs(k.v)>3?Math.atan(T.wheelbase*w/k.v):(Math.abs(w)>.05?Math.sign(w)*lock:0);
+  k.steer+=(Math.max(-lock,Math.min(lock,want))-k.steer)*Math.min(1,dt*12);   // ease toward it so wheels don't snap
+  const px=k.x;k.x+=Math.cos(k.h)*k.v*dt;k.y+=Math.sin(k.h)*k.v*dt;
+  const hit=collide();
+  if(hit){k.v*=-T.rebound;if(!k.touch){S()[cur].bumps++;buzz(60);saveResults()}}
+  k.touch=hit;
+  if(!k.run&&(Math.abs(k.v)>1||Math.abs(w)>.05))k.run=true;
+  if(k.run)k.lap+=dt;
+  if(k.y>C.inf.b&&px>=C.line&&k.x<C.line)k.cp=true;
+  if(k.y<C.inf.t&&k.cp&&px<C.line&&k.x>=C.line){
+    const s=S()[cur];s.laps++;s.last=k.lap;s.best=s.best==null?k.lap:Math.min(s.best,k.lap);k.lap=0;k.cp=false;buzz([30,40,30]);saveResults()}
+}
+
+// ---------- course drawing ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let dpr=1;
+const sizeCanvas=()=>{dpr=window.devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr};
+const courseRO=new ResizeObserver(sizeCanvas);courseRO.observe($('course'));
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){
+  const Wp=cv.width,Hp=cv.height;if(!Wp||!Hp)return;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=COL.grass;ctx.fillRect(0,0,Wp,Hp);
+  const s=Math.min(Wp/C.W,Hp/C.H);ctx.setTransform(s,0,0,s,(Wp-C.W*s)/2,(Hp-C.H*s)/2);
+  const o=C.outer,f=C.inf;
+  rr(o.l,o.t,o.r-o.l,o.b-o.t,18);ctx.fillStyle=COL.asphalt;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();
+  rr(f.l,f.t,f.r-f.l,f.b-f.t,12);ctx.fillStyle=COL.infield;ctx.fill();ctx.stroke();
+  for(let y=o.t,row=0;y<f.t;y+=10,row++)for(let c=0;c<2;c++){ctx.fillStyle=(row+c)%2?'#fff':'#111';ctx.fillRect(C.line-10+c*10,y,10,Math.min(10,f.t-y))}
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C.line,f.b);ctx.lineTo(C.line,o.b);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const[x,y,a]of C.chev){ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/180);ctx.beginPath();ctx.moveTo(-7,-10);ctx.lineTo(5,0);ctx.lineTo(-7,10);ctx.stroke();ctx.restore()}
+  for(const ob of obs){
+    if(ob.c){ctx.fillStyle=COL.cone;ctx.beginPath();ctx.arc(ob.c[0],ob.c[1],12,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ob.c[0],ob.c[1],5.4,0,7);ctx.fill()}
+    else{const b=ob.b,h=b.b-b.t;rr(b.l,b.t,b.r-b.l,h,4);ctx.fillStyle=COL.hay;ctx.fill();ctx.strokeStyle=COL.hayEdge;ctx.lineWidth=3;ctx.stroke();
+      ctx.lineWidth=2;for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(b.l,b.t+h*i/3);ctx.lineTo(b.r,b.t+h*i/3);ctx.stroke()}}}
+  drawJeep(k.x,k.y,k.h)}
+// Top-down white off-road ride-on: front points along +x, left side is -y.
+function drawJeep(x,y,h){
+  ctx.save();ctx.translate(x,y);ctx.rotate(h);
+  const dark=CAR.trim,white=CAR.body,seam=CAR.seam;   // colors come from CONFIG.car
+  ctx.fillStyle='rgba(0,0,0,.28)';rr(-22,-16,47,34,9);ctx.fill();             // shadow
+  for(const wx of[-12,13])for(const sy of[-1,1]){                             // knobby tires
+    ctx.save();if(wx>0){ctx.translate(wx,sy*13.5);ctx.rotate(k.steer);ctx.translate(-wx,-sy*13.5)}   // front tires (wx>0) steer about their own centre
+    ctx.fillStyle=dark;rr(wx-7.5,sy*13.5-4.5,15,9,3);ctx.fill();
+    ctx.strokeStyle='#4a4f57';ctx.lineWidth=1.2;
+    for(let t=-5;t<=5;t+=2.5){ctx.beginPath();ctx.moveTo(wx+t,sy*13.5-4);ctx.lineTo(wx+t+(sy>0?1:-1),sy*13.5+4);ctx.stroke()}
+    ctx.restore()}
+  ctx.fillStyle=dark;for(const sy of[-1,1]){rr(1,sy*14-2,3,4,1);ctx.fill()}  // mirror arms + mirrors
+  for(const sy of[-1,1]){rr(0,sy*16-2.5,5,5,1.2);ctx.fill()}
+  ctx.fillStyle=white;ctx.strokeStyle=seam;ctx.lineWidth=1;
+  rr(-21,-11.5,40,23,5);ctx.fill();ctx.stroke();                               // tub
+  for(const wx of[-12,13]){rr(wx-8,-14,16,28,5);ctx.fill();ctx.stroke()}       // fender flares
+  rr(-21,-11.5,40,23,5);ctx.fill();                                            // clean top over flare seams
+  ctx.beginPath();ctx.moveTo(4,-10);ctx.lineTo(4,10);ctx.stroke();             // hood seam
+  ctx.fillStyle=dark;for(const sy of[-1,1]){rr(9,sy*5-1.6,5,3.2,1);ctx.fill()} // hood vents
+  ctx.fillStyle=CAR.headlight;for(const sy of[-1,1]){ctx.beginPath();ctx.arc(17.5,sy*8,2.2,0,7);ctx.fill()} // headlights
+  ctx.fillStyle=dark;rr(18.5,-14,4.5,28,1.5);ctx.fill();                       // front bumper
+  ctx.fillStyle='#ff9a3c';for(const sy of[-1,1]){rr(20,sy*11-1.5,2.4,3,.6);ctx.fill()}
+  ctx.fillStyle='#e8343a';for(const sy of[-1,1]){rr(20,sy*6.5-1,2.4,2,.6);ctx.fill()}
+  ctx.fillStyle=dark;rr(1,-11.5,3,23,1);ctx.fill();                            // windshield frame
+  ctx.fillStyle='#2a2e34';rr(-15,-9.5,15,19,3);ctx.fill();                     // cockpit floor
+  ctx.fillStyle=dark;rr(-14,-9,6.5,18,2.5);ctx.fill();                         // bench seat
+  ctx.strokeStyle='#3d424a';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-10.7,-8);ctx.lineTo(-10.7,8);ctx.stroke();
+  ctx.strokeStyle=dark;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(-2.5,-4.5,3,0,7);ctx.stroke(); // steering wheel
+  ctx.fillStyle=CAR.helmet;ctx.beginPath();ctx.arc(-9,-4.5,4.2,0,7);ctx.fill(); // driver's helmet
+  ctx.fillStyle=dark;rr(-17.5,-12,2.6,24,1);ctx.fill();                        // roll bar
+  for(const sy of[-1,1]){rr(-19.5,sy*6.5-2.5,5,5,1);ctx.fill();               // light pods
+    ctx.fillStyle='#8d939c';rr(-18.8,sy*6.5-1.8,3.6,3.6,.6);ctx.fill();ctx.fillStyle=dark}
+  ctx.restore()}
+
+// ---------- HUD ----------
+let lastHud='';
+function hud(){
+  const s=S()[cur],txt=[fmt(k.lap),fmt(s.best),s.laps,s.bumps,k.cp].join('|');if(txt===lastHud)return;lastHud=txt;
+  $('sLap').textContent=fmt(k.lap);$('sBest').textContent=fmt(s.best);$('sLaps').textContent=s.laps;$('sBumps').textContent=s.bumps;
+  $('half').style.visibility=k.cp?'visible':'hidden'}
+
+// ---------- control building blocks ----------
+const arrowSvg=(deg,size,left,top)=>`<svg class="arw" style="left:${left};top:${top};width:${size}px;height:${size}px;transform:translate(-50%,-50%) rotate(${deg}deg)" viewBox="-10 -10 20 20"><path d="M0-9 8.5 0H3.3V9H-3.3V0H-8.5Z" fill="currentColor"/></svg>`;
+// Track a single finger on an element; capture keeps it ours if it slides off.
+function drag(el,onMove,onEnd){
+  let id=null;
+  el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;el.setPointerCapture(id);buzz(12);onMove(e);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)onMove(e)});
+  const end=e=>{if(e.pointerId!==id)return;id=null;onEnd()};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end)}
+
+function axis(vertical,label,onValue){
+  const w=document.createElement('div');w.className='ax '+(vertical?'v':'h');
+  w.innerHTML=`<div class="trk" role="slider" aria-label="${label}" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div class="mid"></div><div class="th"></div></div><b>${label}</b>`;
+  const trk=w.firstChild,th=trk.querySelector('.th'),mid=trk.querySelector('.mid');
+  const layout=()=>{const r=trk.getBoundingClientRect(),thick=vertical?r.width:r.height,d=thick*.9;
+    th.style.width=th.style.height=d+'px';th.style.setProperty('--d',d+'px');
+    Object.assign(mid.style,vertical?{left:'12px',right:'12px',top:'50%',height:'4px',marginTop:'-2px'}:{top:'12px',bottom:'12px',left:'50%',width:'4px',marginLeft:'-2px'});
+    trk.querySelectorAll('.arw').forEach(a=>a.remove());const a=thick*.22,in1=thick*.25;
+    trk.insertAdjacentHTML('beforeend',vertical
+      ?arrowSvg(0,a*2,'50%',in1+'px')+arrowSvg(180,a*2,'50%',`calc(100% - ${in1}px)`)
+      :arrowSvg(270,a*2,in1+'px','50%')+arrowSvg(90,a*2,`calc(100% - ${in1}px)`,'50%'))};
+  const set=v=>{const r=trk.getBoundingClientRect(),thick=vertical?r.width:r.height,along=vertical?r.height:r.width,travel=Math.max(1,(along/2-thick*.45)*CONFIG.input.sliderReach);
+    th.style.transform=`translate(-50%,-50%) translate(${vertical?0:v*travel}px,${vertical?-v*travel:0}px)`;trk.setAttribute('aria-valuenow',v.toFixed(2))};
+  drag(trk,e=>{const r=trk.getBoundingClientRect(),thick=vertical?r.width:r.height,along=vertical?r.height:r.width,travel=Math.max(1,(along/2-thick*.45)*CONFIG.input.sliderReach);
+    let v=vertical?(r.top+along/2-e.clientY)/travel:(e.clientX-r.left-along/2)/travel;v=Math.max(-1,Math.min(1,v));
+    th.classList.add('on');set(v);onValue(dz(v))},()=>{th.classList.remove('on');set(0);onValue(0)});
+  const ro=new ResizeObserver(layout);ro.observe(trk);
+  return w}
+
+function joystick(label,onValue){
+  const w=document.createElement('div');w.className='joy';
+  w.innerHTML=`<div class="base" role="slider" aria-label="${label} joystick"><div class="mid"></div><div class="mid"></div><div class="th"></div></div><b>${label}</b>`;
+  const base=w.firstChild,th=base.querySelector('.th'),[m1,m2]=base.querySelectorAll('.mid');
+  const layout=()=>{const side=Math.max(80,Math.min(w.clientWidth,w.clientHeight-40));base.style.width=base.style.height=side+'px';const R=side/2,d=R*.66;th.style.width=th.style.height=d+'px';th.style.setProperty('--d',d+'px');
+    Object.assign(m1.style,{left:'10%',right:'10%',top:'50%',height:'3px',marginTop:'-1.5px'});Object.assign(m2.style,{top:'10%',bottom:'10%',left:'50%',width:'3px',marginLeft:'-1.5px'});
+    base.querySelectorAll('.arw').forEach(a=>a.remove());const a=R*.24,p=R*.2;
+    base.insertAdjacentHTML('beforeend',[[0,'50%',p+'px'],[180,'50%',`calc(100% - ${p}px)`],[270,p+'px','50%'],[90,`calc(100% - ${p}px)`,'50%']]
+      .map(([g,l,t])=>arrowSvg(g,a,l,t)).join(''))};
+  const move=(x,y,travel)=>{th.style.transform=`translate(-50%,-50%) translate(${x*travel}px,${y*travel}px)`};
+  drag(base,e=>{const r=base.getBoundingClientRect(),travel=r.width/2*CONFIG.input.joyReach;let x=(e.clientX-r.left-r.width/2)/travel,y=(e.clientY-r.top-r.height/2)/travel;
+    const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}const l=Math.min(len,1),sc=l>0?dz(l)/l:0;
+    th.classList.add('on');move(x,y,travel);onValue(x*sc,y*sc)},()=>{th.classList.remove('on');move(0,0,0);onValue(0,0)});
+  const ro=new ResizeObserver(layout);ro.observe(w);
+  return w}
+
+function holdBtn(label,deg,onChange,stop){
+  const b=document.createElement('button');b.className='pb'+(stop?' stop':'');b.setAttribute('aria-label',label);
+  b.innerHTML=stop?'STOP':`<svg viewBox="-10 -10 20 20" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M0-9 8.5 0H3.3V9H-3.3V0H-8.5Z" fill="currentColor"/></svg>`;
+  drag(b,()=>{if(!b.classList.contains('on')){b.classList.add('on');onChange(true)}},()=>{b.classList.remove('on');onChange(false)});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  return b}
+
+// ---------- the five schemes ----------
+function build(i){
+  const p=document.createElement('div');p.className='panel';
+  const send=(f,t,mode,brake)=>{if(i===cur)input={f,t,mode,brake:!!brake}};   // brake=true forces hard braking (STOP button)
+  const id=SCHEMES[i].id;
+  if(id==='rc'){let th=0,st=0;
+    p.append(axis(true,'THROTTLE',v=>{th=v;send(th,st,'car')}),axis(false,'STEERING',v=>{st=v;send(th,st,'car')}))}
+  else if(id==='stick'){p.append(joystick('DRIVE',(x,y)=>send(-y,x,'dir')))}
+  else if(id==='tank'){let l=0,r=0;const s=()=>send((l+r)/2,(l-r)/2,'tank');
+    p.append(axis(true,'LEFT WHEELS',v=>{l=v;s()}),axis(true,'RIGHT WHEELS',v=>{r=v;s()}))}
+  else if(id==='wide'){
+    // Forward and reverse span the full width; left and right split the middle row.
+    const held={f:false,b:false,l:false,r:false};
+    const s=()=>send((held.f?1:0)-(held.b?1:0),(held.r?1:0)-(held.l?1:0),'dir');
+    const g=document.createElement('div');g.className='wide';
+    const mk=(key,label,deg,full)=>{const b=holdBtn(label,deg,on=>{held[key]=on;s()});if(full)b.classList.add('full');return b};
+    g.append(mk('f','Forward',0,true),mk('l','Turn left',270),mk('r','Turn right',90),mk('b','Reverse',180,true));
+    p.append(g)}
+  else if(id==='four'){
+    // Two columns of big squares: drive on the left, turn on the right.
+    const held={f:false,b:false,l:false,r:false};
+    const s=()=>send((held.f?1:0)-(held.b?1:0),(held.r?1:0)-(held.l?1:0),'dir');
+    const q=document.createElement('div');q.className='quad';p.classList.add('qp');
+    const mk=(key,label,deg)=>holdBtn(label,deg,on=>{held[key]=on;s()});
+    q.append(mk('f','Forward',0),mk('b','Backward',180),mk('l','Turn left',270),mk('r','Turn right',90));
+    p.append(q)}
+  else{
+    const nine=id==='nine',d=T.diag,held=new Array(9).fill(false);
+    // (forward, turn); back-diagonals mirror in reverse so "back-left" swings the rear left
+    const vec=[[1,-d],[1,0],[1,d],[0,-1],[0,0],[0,1],[-1,-d],[-1,0],[-1,d]];
+    const deg=[315,0,45,270,0,90,225,180,135];
+    const names=['Forward left','Forward','Forward right','Turn left','Stop','Turn right','Back left','Backward','Back right'];
+    const show=nine?[0,1,2,3,4,5,6,7,8]:[1,3,5,7];
+    const s=()=>{if(nine&&held[4])return send(0,0,'dir',true);let f=0,t=0;held.forEach((h,j)=>{if(h){f+=nine?vec[j][0]:[0,1,0,0,0,0,0,-1,0][j];t+=nine?vec[j][1]:[0,0,0,-1,0,1,0,0,0][j]}});
+      send(Math.max(-1,Math.min(1,f)),Math.max(-1,Math.min(1,t)),'dir')};
+    const pad=document.createElement('div');pad.className='pad';
+    for(let j=0;j<9;j++){if(show.includes(j))pad.append(holdBtn(names[j],deg[j],on=>{held[j]=on;s()},nine&&j===4));
+      else{const g=document.createElement('span');g.className='gap';pad.append(g)}}
+    p.append(pad)}
+  return p}
+
+// ---------- switching ----------
+const ctl=$('ctl');let panel=null;
+function show(i,dir){
+  cur=i;reset();lastHud='';
+  const sc=SCHEMES[i];$('sTitle').textContent=sc.title;$('sHint').textContent=sc.hint;
+  $('dots').innerHTML=SCHEMES.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('');
+  const np=build(i);
+  if(panel&&dir){const old=panel;np.style.transform=`translateX(${dir*100}%)`;ctl.append(np);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{np.style.transform='';old.style.transform=`translateX(${-dir*100}%)`}));
+    setTimeout(()=>old.remove(),320)}
+  else{ctl.innerHTML='';ctl.append(np)}
+  panel=np}
+const go=o=>show((cur+o+SCHEMES.length)%SCHEMES.length,o>0?1:-1);
+$('prev').addEventListener('click',()=>go(-1));$('next').addEventListener('click',()=>go(1));
+{const strip=$('strip');let sx=null,sid=null;
+  strip.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sid=e.pointerId;sx=e.clientX;strip.setPointerCapture(sid)});
+  const end=e=>{if(e.pointerId!==sid)return;const dx=e.clientX-sx;sid=null;if(dx<=-56)go(1);else if(dx>=56)go(-1)};
+  strip.addEventListener('pointerup',end);strip.addEventListener('pointercancel',()=>{sid=null})}
+document.addEventListener('keydown',e=>{if(!$('menu').hidden){if(e.key==='Escape'){closeMenu();$('bMenu').focus()}return}if($('dlg').classList.contains('open')){if(e.key==='Escape')closeDlg();return}
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
+
+// ---------- HUD buttons & results ----------
+$('bReset').addEventListener('click',()=>{reset();lastHud=''});
+function renderRows(){
+  const st=S(),bests=st.map(s=>s.best).filter(b=>b!=null),top=bests.length?Math.min(...bests):null;
+  $('rows').innerHTML=SCHEMES.map((sc,j)=>{const s=st[j];
+    return `<tr><td>${sc.title}</td><td>${s.laps}</td><td class="${s.best!=null&&s.best===top?'best':''}">${fmt(s.best)}</td><td>${fmt(s.last)}</td><td>${s.bumps}</td></tr>`}).join('')}
+const closeDlg=()=>{$('dlg').classList.remove('open');$('bRes').focus()};
+$('bRes').addEventListener('click',()=>{closeMenu();$('dlgT').textContent='Results: '+LEVELS[level];renderRows();$('dlg').classList.add('open');$('bClose').focus()});
+$('bClose').addEventListener('click',closeDlg);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+$('bClear').addEventListener('click',()=>{S().forEach(s=>Object.assign(s,{laps:0,best:null,last:null,bumps:0}));saveResults();reset();lastHud='';renderRows()});
+$('bFull').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('bFull').disabled=true;$('bFull').title='Full screen is not available here'}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- 3D driver view (three.js). World x -> x, world y -> z, up is y ----------
+let view3d=false,g3=null;
+function init3D(){
+  if(g3)return g3;
+  const host=$('v3'),R3=new THREE.WebGLRenderer({antialias:true});R3.setPixelRatio(Math.min(2,window.devicePixelRatio||1));host.append(R3.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(COL.sky);scene.fog=new THREE.Fog(COL.sky,260,1100);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x4a7a3a,.85));const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(300,600,-200);scene.add(sun);
+  const L=c=>new THREE.MeshLambertMaterial({color:c});
+  const box=(w,h,d,m,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o};
+  const flat=(w,d,m,x,z,y=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);scene.add(o);return o};
+  const o=C.outer,f=C.inf;
+  flat(4000,4000,L(COL.grass),500,200,-.2);
+  flat(o.r-o.l,o.b-o.t,L(COL.asphalt),500,200,0);
+  box(f.r-f.l+8,1.6,f.b-f.t+8,L(0xffffff),500,.8,200);box(f.r-f.l,2.4,f.b-f.t,L(COL.infield),500,1.2,200);
+  // red/white barrier blocks around the outside
+  const red=L(0xd23a32),wht=L(0xf2f2f2);let n=0;
+  for(let x=o.l;x<o.r;x+=40,n++){box(40,10,6,n%2?red:wht,x+20,5,o.t-3);box(40,10,6,n%2?wht:red,x+20,5,o.b+3)}
+  for(let z=o.t;z<o.b;z+=40,n++){box(6,10,40,n%2?red:wht,o.l-3,5,z+20);box(6,10,40,n%2?wht:red,o.r+3,5,z+20)}
+  // checkered start line
+  const cvs=document.createElement('canvas');cvs.width=32;cvs.height=208;const c2=cvs.getContext('2d');
+  for(let r=0;r<13;r++)for(let c=0;c<2;c++){c2.fillStyle=(r+c)%2?'#fff':'#111';c2.fillRect(c*16,r*16,16,16)}
+  const tex=new THREE.CanvasTexture(cvs);tex.magFilter=THREE.NearestFilter;
+  flat(20,f.t-o.t,new THREE.MeshLambertMaterial({map:tex}),C.line,(o.t+f.t)/2,.15);
+  flat(3,o.b-f.b,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4}),C.line,(o.b+f.b)/2,.15);
+  // direction chevrons painted on the track
+  const chevM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6});
+  for(const[x,y,a]of C.chev){const g=new THREE.Group();g.position.set(x,.2,y);g.rotation.y=-a*Math.PI/180;
+    for(const sgn of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(16,4),chevM);m.rotation.x=-Math.PI/2;m.rotation.z=sgn*0.7;m.position.set(-1,0,sgn*5);g.add(m)}scene.add(g)}
+  // cones and hay bales
+  const coneM=L(COL.cone);
+  const obGroups=[];
+  for(const ob of C.obs){const grp=new THREE.Group();scene.add(grp);obGroups.push([ob,grp]);
+    if(ob.c){const cn=new THREE.Mesh(new THREE.ConeGeometry(11,28,20),coneM);cn.position.set(ob.c[0],14,ob.c[1]);grp.add(cn);
+      const band=new THREE.Mesh(new THREE.CylinderGeometry(5.6,7.4,5,20),wht);band.position.set(ob.c[0],15,ob.c[1]);grp.add(band);
+      box(24,2,24,L(0x1e1e1e),ob.c[0],1,ob.c[1],grp)}
+    else{const b=ob.b,w=b.r-b.l,d=b.b-b.t,cx=(b.l+b.r)/2,cz=(b.t+b.b)/2;box(w,22,d,L(COL.hay),cx,11,cz,grp);
+      for(const k2 of[-1,1])box(w+.6,22.6,2,L(COL.hayEdge),cx,11,cz+k2*d/6,grp)}}
+  // trees around the outside, for a sense of speed
+  const trunk=L(0x7a5230),leaf=L(0x2f7a33);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<70;i++){const ang=rnd()*Math.PI*2,rad=1+rnd()*.9,x=500+Math.cos(ang)*560*rad,z=200+Math.sin(ang)*330*rad,h=40+rnd()*30;
+    box(5,h*.4,5,trunk,x,h*.2,z);const cn=new THREE.Mesh(new THREE.ConeGeometry(18+rnd()*8,h,8),leaf);cn.position.set(x,h*.4+h/2,z);scene.add(cn)}
+  // the ride-on, built in kart coords: +x forward, +z = kart's right side
+  const kart=new THREE.Group();scene.add(kart);
+  const W=L(CAR.body),K=L(CAR.trim);   // W = body panels, K = black trim (from CONFIG.car)
+  const frontPivots=[];   // front wheels sit in pivot groups so they can steer (rotation.y) without moving
+  for(const wx of[-12,13])for(const wz of[-13.5,13.5]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(6,6,8,18),K);wh.rotation.x=Math.PI/2;
+    const pv=new THREE.Group();pv.position.set(wx,6,wz);pv.add(wh);kart.add(pv);if(wx>0)frontPivots.push(pv)}
+  box(40,6,23,W,-1,8,0,kart);                                  // tub
+  for(const wx of[-12,13])box(16,3,30,W,wx,12,0,kart);           // fender flares
+  box(15,3,22,W,11.5,12.5,0,kart);                               // hood
+  for(const sz of[-5,5])box(5,.6,3.2,K,11,14.2,sz,kart);         // hood vents
+  box(4.5,7,28,K,20.5,9,0,kart);                                 // front bumper
+  for(const sz of[-11,11])box(.6,2,2.6,L(0xff9a3c),22.9,10,sz,kart);
+  box(3,2.5,23,K,2.5,14.5,0,kart);                               // dashboard
+  for(const sz of[-11.2,11.2])box(.9,7.5,.9,K,3,17.25,sz,kart);     // low windshield bezel posts (1/3 of before)
+  box(.9,.9,23.2,K,3,21,0,kart);                             // bezel top bar
+  {const lc=document.createElement('canvas');lc.width=512;lc.height=128;const lx=lc.getContext('2d');   // name plate on the dash, right side
+    lx.fillStyle='#16181b';lx.fillRect(0,0,512,128);lx.fillStyle='#ff9f1c';lx.font='bold 76px "Atkinson Hyperlegible",system-ui,sans-serif';lx.textAlign='center';lx.textBaseline='middle';lx.fillText('Cat Lab',256,68);
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc)}));
+    plate.position.set(1.1,16.2,6);kart.add(plate);plate.lookAt(-12,24.5,6)}
+  // Side mirrors: each hangs off its windshield post on a short arm swept ~20 degrees rearward (rotation.y 0.35 rad), head faces back.
+  for(const sz of[-1,1]){const m=new THREE.Group();m.position.set(3,19,sz*11.2);m.rotation.y=-sz*0.35;kart.add(m);
+    box(.9,.8,5,K,0,0,sz*2.5,m);          // arm: starts inside the post, reaches outward
+    box(1,3,3.4,K,-.3,0,sz*5.4,m)}         // mirror head, overlaps the arm end
+  box(7,9,18,K,-11,13,0,kart);                                   // bench seat back
+  box(2.6,16,24,K,-17.5,16,0,kart);                              // roll bar
+  for(const sz of[-6.5,6.5])box(3,5,5,K,-17.5,26.5,sz,kart);     // light pods
+  const wheel=new THREE.Group();wheel.position.set(-3,15.8,-4.5);kart.add(wheel);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(3.2,.5,10,28),K);rim.rotation.y=Math.PI/2;wheel.add(rim);
+  box(.5,.6,6.4,K,0,0,0,wheel);box(.5,3.2,.6,K,0,-1.6,0,wheel);
+  // Steering column: attached to the kart body (NOT the wheel group) so it stays still while the wheel turns.
+  // Position = the old wheel-relative offset (2.6,-1.6,0) added to the wheel's position (-3,15.8,-4.5).
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,7,8),K);col.rotation.z=1.1;col.position.set(-.4,14.2,-4.5);kart.add(col);
+  // camera in the driver's seat, just behind the wheel
+  const V=CONFIG.view3d,cam=new THREE.PerspectiveCamera(V.fov,1,.5,3000);cam.rotation.order='YXZ';cam.rotation.y=-Math.PI/2;cam.rotation.x=V.tilt;
+  cam.position.set(...V.eye);kart.add(cam);
+  const fit=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R3.setSize(w,h,false);R3.domElement.style.width='100%';R3.domElement.style.height='100%';cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const ro3=new ResizeObserver(fit);ro3.observe(host);
+  g3={R3,scene,cam,kart,wheel,frontPivots,fit,obGroups};sync3D();return g3}
+function sync3D(){if(g3)for(const[ob,grp]of g3.obGroups)grp.visible=ob.lv<=level}
+function render3D(){
+  const g=g3;g.kart.position.set(k.x,0,k.y);g.kart.rotation.y=-k.h;
+  for(const pv of g.frontPivots)pv.rotation.y=-k.steer;                                 // front wheels steer (kart's +z is its right, so right turn = negative y rotation)
+  g.wheel.rotation.x=k.steer/(T.maxWheelDeg*Math.PI/180)*1.6;                           // steering wheel follows the front wheels (full lock = 1.6 rad)
+  g.R3.render(g.scene,g.cam)}
+function setView(on){
+  if(on&&!window.THREE){const b=document.querySelector('.seg [data-v="3d"]');b.disabled=true;$('menuNote').textContent='3D view could not load on this device.';return}
+  view3d=on;if(view3d){init3D();requestAnimationFrame(()=>g3.fit())}
+  $('v3').hidden=!view3d;$('cv').style.visibility=view3d?'hidden':'';
+  document.querySelectorAll('.seg button[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='3d')===view3d));
+  $('course').setAttribute('aria-label',view3d?'Driver view from behind the steering wheel':'Course view with the kart')}
+function setLevel(n){
+  level=n;obs=C.obs.filter(o=>o.lv<=level);sync3D();reset();lastHud='';$('lvl').value=String(n);
+  try{localStorage.setItem('catlab-level',String(n))}catch(e){}}
+const menu=$('menu'),bMenu=$('bMenu');
+function closeMenu(){menu.hidden=true;bMenu.setAttribute('aria-expanded','false')}
+bMenu.addEventListener('click',e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;bMenu.setAttribute('aria-expanded',open);if(open)$('lvl').focus()});
+menu.addEventListener('click',e=>e.stopPropagation());
+menu.addEventListener('pointerdown',e=>e.stopPropagation());
+document.addEventListener('pointerdown',()=>{if(!menu.hidden)closeMenu()});
+$('lvl').addEventListener('change',e=>setLevel(+e.target.value));
+document.querySelectorAll('.seg button[data-v]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v==='3d')));
+function setSize(small){
+  $('app').classList.toggle('small',small);
+  document.querySelectorAll('#sizeSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='small')===small));
+  try{localStorage.setItem('catlab-size',small?'small':'large')}catch(e){}}
+document.querySelectorAll('#sizeSeg button').forEach(b=>b.addEventListener('click',()=>setSize(b.dataset.s==='small')));
+try{if(localStorage.getItem('catlab-size')==='small')setSize(true)}catch(e){}
+$('lvl').value=String(level);
+
+// ---------- loop ----------
+let last=0;
+function frame(now){if(last){step(Math.min(.05,(now-last)/1000))}last=now;if(view3d&&g3)render3D();else draw();hud();requestAnimationFrame(frame)}
+show(0,0);requestAnimationFrame(frame);
+}
+</script>
+<script>
+// Offline support when hosted on http(s); ignored when opened as a plain file.
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>
