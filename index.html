@@ -227,6 +227,7 @@ const CONFIG={
   view3d:{
     fov:76,             // Camera field of view in degrees. Higher = wider, feels faster.
     tilt:-0.2,          // Camera up/down angle in radians. Negative looks down more.
+    startIn3D:true,     // true = the app opens in the 3D driver view; false = top-down 2D. (Menu > View still switches either way.)
     eye:[-12,24.5,-4.5] // Camera position on the kart: [forward/back, height, left/right]. Default = driver's seat behind the wheel.
   }
 };
@@ -619,6 +620,7 @@ function setSize(small){
 document.querySelectorAll('#sizeSeg button').forEach(b=>b.addEventListener('click',()=>setSize(b.dataset.s==='small')));
 try{if(localStorage.getItem('catlab-size')==='small')setSize(true)}catch(e){}
 $('lvl').value=String(level);
+if(CONFIG.view3d.startIn3D)setView(true);   // falls back to 2D automatically if three.js can't load
 
 // ---------- loop ----------
 let last=0;

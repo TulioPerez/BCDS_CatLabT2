@@ -1,5 +1,5 @@
 // CatLab: cache the app so it runs without a network after the first visit.
-const CACHE = 'catlab-v11';
+const CACHE = 'catlab-v12';
 const FILES = ['./', './index.html', './three.min.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png', './favicon-16.png', './favicon.ico'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
